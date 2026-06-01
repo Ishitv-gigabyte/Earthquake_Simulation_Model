@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeismoVision — Indian Subcontinent Earthquake Intelligence</title>
+    <meta name="description" content="Real-time earthquake prediction and analysis dashboard for the Indian subcontinent using USGS data, ML models, and Monte Carlo simulation.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- ===== HERO HEADER ===== -->
+    <header class="hero" id="hero">
+        <div class="hero-bg">
+            <div class="seismic-wave"></div>
+            <div class="seismic-wave seismic-wave--delay"></div>
+            <div class="seismic-wave seismic-wave--delay2"></div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-badge">USGS Live Data • ML Pipeline • Monte Carlo Sim</div>
+            <h1 class="hero-title">Seismo<span class="gradient-text">Vision</span></h1>
+            <p class="hero-subtitle">Earthquake Intelligence for the Indian Subcontinent</p>
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTAINER ===== -->
+    <main class="container">
+
+        <!-- ===== SECTION 1: DATA SOURCE ===== -->
+        <section class="section" id="data-section">
+            <div class="section-header">
+                <div class="section-icon">📡</div>
+                <div>
+                    <h2 class="section-title">Data Source</h2>
+                    <p class="section-desc">Fetch live earthquake data from USGS or load your local CSV</p>
+                </div>
+            </div>
+
+            <div class="data-controls">
+                <div class="control-group">
+                    <label class="control-label" for="start-date">Start Date</label>
+                    <input type="date" id="start-date" class="control-input" value="2000-01-01">
+                </div>
+                <div class="control-group">
+                    <label class="control-label" for="end-date">End Date</label>
+                    <input type="date" id="end-date" class="control-input">
+                </div>
+                <div class="control-group">
+                    <label class="control-label" for="min-mag">Min Magnitude</label>
+                    <input type="number" id="min-mag" class="control-input" value="2.5" step="0.5" min="0" max="10">
+                </div>
+                <div class="control-group control-group--actions">
+                    <button class="btn btn--primary" id="btn-fetch" onclick="fetchData()">
+                        <span class="btn-icon">🌐</span> Fetch from USGS
+                    </button>
+                    <button class="btn btn--secondary" id="btn-csv" onclick="loadCSV()">
+                        <span class="btn-icon">📁</span> Load CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid" id="stats-grid" style="display: none;">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total">—</div>
+                    <div class="stat-label">Total Events</div>
+                </div>
+                <div class="stat-card stat-card--mag">
+                    <div class="stat-value" id="stat-mag-range">—</div>
+                    <div class="stat-label">Magnitude Range</div>
+                </div>
+                <div class="stat-card stat-card--depth">
+                    <div class="stat-value" id="stat-depth-range">—</div>
+                    <div class="stat-label">Depth Range (km)</div>
+                </div>
+                <div class="stat-card stat-card--date">
+                    <div class="stat-value" id="stat-date-range">—</div>
+                    <div class="stat-label">Date Range</div>
+                </div>
+            </div>
+
+            <!-- Magnitude Distribution -->
+            <div class="mag-dist-container" id="mag-dist-container" style="display: none;">
+                <h3 class="subsection-title">Magnitude Distribution</h3>
+                <div class="mag-dist-bars" id="mag-dist-bars"></div>
+            </div>
+        </section>
+
+        <!-- ===== SECTION 2: INTERACTIVE MAP ===== -->
+        <section class="section" id="map-section">
+            <div class="section-header">
+                <div class="section-icon">🗺️</div>
+                <div>
+                    <h2 class="section-title">Interactive Seismic Map</h2>
+                    <p class="section-desc">Visualize earthquake epicenters, risk heatmaps, and simulation results</p>
+                </div>
+            </div>
+
+            <div class="map-controls">
+                <div class="layer-toggles">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="toggle-events" checked onchange="toggleLayer('events')">
+                        <span class="toggle-switch"></span>
+                        <span>Earthquake Events</span>
+                    </label>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="toggle-heatmap" onchange="toggleLayer('heatmap')">
+                        <span class="toggle-switch"></span>
+                        <span>Risk Heatmap</span>
+                    </label>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="toggle-simulation" onchange="toggleLayer('simulation')">
+                        <span class="toggle-switch"></span>
+                        <span>Simulation</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="map-wrapper">
+                <div id="map"></div>
+            </div>
+        </section>
+
+        <!-- ===== SECTION 3: MODEL TRAINING ===== -->
+        <section class="section" id="models-section">
+            <div class="section-header">
+                <div class="section-icon">🧠</div>
+                <div>
+                    <h2 class="section-title">ML Model Pipeline</h2>
+                    <p class="section-desc">Train Ridge, Lasso, ElasticNet, Huber, SVR, Random Forest, and Naive Bayes models</p>
+                </div>
+            </div>
+
+            <button class="btn btn--primary btn--wide" id="btn-train" onclick="trainModels()">
+                <span class="btn-icon">⚡</span> Train All Models
+            </button>
+
+            <div class="model-results" id="model-results" style="display: none;">
+                <h3 class="subsection-title">Regression Models — Comparison</h3>
+                <div class="model-cards" id="model-cards"></div>
+
+                <h3 class="subsection-title" id="classification-title" style="display: none;">Classification Model</h3>
+                <div class="model-cards" id="classification-cards"></div>
+
+                <h3 class="subsection-title" id="importance-title" style="display: none;">Feature Importances</h3>
+                <div class="importance-chart" id="importance-chart"></div>
+            </div>
+        </section>
+
+        <!-- ===== SECTION 4: PREDICTION TOOL ===== -->
+        <section class="section" id="predict-section">
+            <div class="section-header">
+                <div class="section-icon">🎯</div>
+                <div>
+                    <h2 class="section-title">Magnitude Predictor</h2>
+                    <p class="section-desc">Enter coordinates to predict earthquake magnitude using all trained models</p>
+                </div>
+            </div>
+
+            <div class="predict-form">
+                <div class="predict-inputs">
+                    <div class="control-group">
+                        <label class="control-label" for="pred-lat">Latitude</label>
+                        <input type="number" id="pred-lat" class="control-input" value="28.70" step="0.01">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="pred-lon">Longitude</label>
+                        <input type="number" id="pred-lon" class="control-input" value="77.10" step="0.01">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="pred-depth">Depth (km)</label>
+                        <input type="number" id="pred-depth" class="control-input" value="25.0" step="1">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="pred-nst">Stations</label>
+                        <input type="number" id="pred-nst" class="control-input" value="40" step="1">
+                    </div>
+                </div>
+
+                <div class="preset-locations">
+                    <span class="preset-label">Presets:</span>
+                    <button class="btn btn--chip" onclick="setPreset(23.42, 70.23, 16, 15)">Bhuj</button>
+                    <button class="btn btn--chip" onclick="setPreset(32.10, 76.27, 10, 12)">Kangra</button>
+                    <button class="btn btn--chip" onclick="setPreset(28.70, 77.10, 25, 40)">Delhi NCR</button>
+                    <button class="btn btn--chip" onclick="setPreset(34.08, 74.79, 15, 20)">Kashmir</button>
+                    <button class="btn btn--chip" onclick="setPreset(26.85, 80.91, 30, 25)">Lucknow</button>
+                </div>
+
+                <button class="btn btn--primary btn--wide" onclick="predictMagnitude()">
+                    <span class="btn-icon">🔮</span> Predict Magnitude
+                </button>
+
+                <div class="prediction-results" id="prediction-results" style="display: none;"></div>
+            </div>
+        </section>
+
+        <!-- ===== SECTION 5: MONTE CARLO SIMULATION ===== -->
+        <section class="section" id="simulation-section">
+            <div class="section-header">
+                <div class="section-icon">🎲</div>
+                <div>
+                    <h2 class="section-title">Monte Carlo Simulation</h2>
+                    <p class="section-desc">Project future seismicity using historical patterns and Poisson processes</p>
+                </div>
+            </div>
+
+            <div class="sim-controls">
+                <div class="control-group">
+                    <label class="control-label" for="sim-start">Start Year</label>
+                    <input type="number" id="sim-start" class="control-input" value="2026">
+                </div>
+                <div class="control-group">
+                    <label class="control-label" for="sim-end">End Year</label>
+                    <input type="number" id="sim-end" class="control-input" value="2036">
+                </div>
+                <div class="control-group control-group--actions">
+                    <button class="btn btn--primary" onclick="runSimulation()">
+                        <span class="btn-icon">🎲</span> Run Simulation
+                    </button>
+                </div>
+            </div>
+
+            <!-- Year timeline slider -->
+            <div class="timeline-container" id="timeline-container" style="display: none;">
+                <h3 class="subsection-title">Simulation Timeline</h3>
+                <div class="timeline-slider-wrapper">
+                    <input type="range" id="year-slider" class="year-slider" min="2026" max="2036" value="2026" oninput="onYearChange(this.value)">
+                    <div class="year-display" id="year-display">2026</div>
+                </div>
+                <div class="year-stats" id="year-stats"></div>
+            </div>
+
+            <!-- Scenario Injector -->
+            <div class="scenario-section" id="scenario-section" style="display: none;">
+                <h3 class="subsection-title">⚠️ Extreme Scenario Injector</h3>
+                <p class="scenario-desc">Inject a "Great Earthquake" into the simulation (Himalayan Seismic Gap)</p>
+                <div class="scenario-controls">
+                    <div class="control-group">
+                        <label class="control-label" for="sc-mag-min">Min Mag</label>
+                        <input type="number" id="sc-mag-min" class="control-input" value="8.0" step="0.1">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="sc-mag-max">Max Mag</label>
+                        <input type="number" id="sc-mag-max" class="control-input" value="8.6" step="0.1">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="sc-count">Events</label>
+                        <input type="number" id="sc-count" class="control-input" value="1" min="1" max="5">
+                    </div>
+                    <div class="control-group control-group--actions">
+                        <button class="btn btn--danger" onclick="injectScenario()">
+                            <span class="btn-icon">💥</span> Inject Scenario
+                        </button>
+                    </div>
+                </div>
+                <div class="scenario-result" id="scenario-result"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===== TOAST NOTIFICATIONS ===== -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ===== LOADING OVERLAY ===== -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+            <div class="spinner-ring spinner-ring--inner"></div>
+        </div>
+        <p class="loading-text" id="loading-text">Processing...</p>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="footer">
+        <p>Data Source: <a href="https://earthquake.usgs.gov" target="_blank" rel="noopener">US Geological Survey (USGS)</a> • Built with Flask + Leaflet.js</p>
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- App JS -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
