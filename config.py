@@ -81,6 +81,24 @@ GNB_VAR_SMOOTHING = np.logspace(-12, -7, 6)
 # KMeans region clustering
 KMEANS_N_CLUSTERS = 6
 
+# HistGradientBoosting
+HGB_TUNING_N_ITER = 20
+HGB_TUNING_PARAM_DIST = {
+    "learning_rate": [0.01, 0.05, 0.1, 0.2],
+    "max_iter": (100, 500),
+    "max_depth": (5, 20),
+    "min_samples_leaf": (5, 30),
+    "l2_regularization": [0.0, 0.1, 1.0, 5.0],
+}
+
+# Neural Network (MLP)
+MLP_TUNING_N_ITER = 10
+MLP_TUNING_PARAM_DIST = {
+    "hidden_layer_sizes": [(64, 32), (128, 64), (64, 64, 32), (32, 16)],
+    "alpha": [0.0001, 0.001, 0.01, 0.1],
+    "learning_rate_init": [0.001, 0.01],
+}
+
 # =============================================================================
 # SIMULATION
 # =============================================================================

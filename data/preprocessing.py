@@ -93,6 +93,13 @@ def build_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     X["Nst"] = df["Nst"].fillna(0) if "Nst" in df.columns else 0
     X["Depth_log"] = np.log1p(np.clip(X["Depth"], a_min=0, a_max=None))
 
+    # --- NEW FEATURE ENGINEERING ---
+    X["Lat_Lon_Interact"] = X["Latitude"] * X["Longitude"]
+    X["Lat_Depth_Interact"] = X["Latitude"] * X["Depth_log"]
+    X["Lon_Depth_Interact"] = X["Longitude"] * X["Depth_log"]
+    X["Depth_sq"] = X["Depth_log"] ** 2
+    # -------------------------------
+
     y = pd.to_numeric(df["Mag"], errors="coerce")
 
     # Drop rows with NaN target
@@ -210,4 +217,11 @@ def prepare_new_points(points: list[dict]) -> pd.DataFrame:
     if "Depth" not in df.columns:
         df["Depth"] = 10.0
     df["Depth_log"] = np.log1p(np.clip(df["Depth"], a_min=0, a_max=None))
+
+    # --- NEW FEATURE ENGINEERING ---
+    df["Lat_Lon_Interact"] = df["Latitude"] * df["Longitude"]
+    df["Lat_Depth_Interact"] = df["Latitude"] * df["Depth_log"]
+    df["Lon_Depth_Interact"] = df["Longitude"] * df["Depth_log"]
+    df["Depth_sq"] = df["Depth_log"] ** 2
+    # -------------------------------
     return df

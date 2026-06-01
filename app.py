@@ -45,6 +45,8 @@ from models.linear_family import train_linear_models, predict_new as linear_pred
 from models.svr_model import train_svr, predict_new as svr_predict
 from models.random_forest import train_rf, predict_new as rf_predict
 from models.naive_bayes import train_gnb, predict_new as gnb_predict
+from models.gradient_boosting import train_hgb, predict_new as hgb_predict
+from models.neural_net import train_mlp, predict_new as mlp_predict
 from simulation.hotspot_grid import build_hotspot_grid, grid_to_geojson
 from simulation.monte_carlo import (
     build_simulation_bricks, simulate_horizon, simulation_to_geojson,
@@ -286,6 +288,26 @@ def api_train_models():
         state["trained_models"]["rf"] = rf_out
         all_results.append(rf_out["result"])
 
+        # HistGradientBoosting
+        logger.info("Training HistGradientBoosting...")
+        hgb_out = train_hgb(
+            split["X_train"], split["X_test"],
+            split["y_train"], split["y_test"],
+            cv=split["cv"],
+        )
+        state["trained_models"]["hgb"] = hgb_out
+        all_results.append(hgb_out["result"])
+
+        # Neural Net (MLP)
+        logger.info("Training Neural Network...")
+        mlp_out = train_mlp(
+            split["X_train"], split["X_test"],
+            split["y_train"], split["y_test"],
+            cv=split["cv"],
+        )
+        state["trained_models"]["mlp"] = mlp_out
+        all_results.append(mlp_out["result"])
+
         # --- Classification model (GNB) ---
         logger.info("Training GNB classifier...")
         try:
@@ -372,6 +394,22 @@ def api_predict():
                 predictions["Random Forest"] = [round(float(p), 3) for p in preds]
             except Exception as e:
                 predictions["RF (error)"] = str(e)
+
+        # HistGradientBoosting
+        if "hgb" in state["trained_models"]:
+            try:
+                preds = hgb_predict(state["trained_models"]["hgb"]["best_model"], points_df)
+                predictions["Gradient Boosting"] = [round(float(p), 3) for p in preds]
+            except Exception as e:
+                predictions["HGB (error)"] = str(e)
+
+        # Neural Net (MLP)
+        if "mlp" in state["trained_models"]:
+            try:
+                preds = mlp_predict(state["trained_models"]["mlp"]["best_model"], points_df)
+                predictions["Neural Net (MLP)"] = [round(float(p), 3) for p in preds]
+            except Exception as e:
+                predictions["MLP (error)"] = str(e)
 
         # GNB (classification)
         if "gnb" in state["trained_models"]:

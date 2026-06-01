@@ -46,6 +46,8 @@ from models.evaluation import compare_models, results_to_json
 from models.linear_family import train_linear_models
 from models.svr_model import train_svr
 from models.random_forest import train_rf
+from models.gradient_boosting import train_hgb
+from models.neural_net import train_mlp
 from models.naive_bayes import train_gnb
 from simulation.hotspot_grid import build_hotspot_grid
 from simulation.monte_carlo import build_simulation_bricks, simulate_horizon
@@ -128,6 +130,28 @@ def run_pipeline(args):
     print(f"  RF R²={rf_out['result']['R2']:.4f}")
     print(f"  Feature importances: {rf_out['feature_importances']}")
 
+    # HistGradientBoosting
+    print_header("STEP 3d: HistGradientBoosting")
+    hgb_out = train_hgb(
+        split["X_train"], split["X_test"],
+        split["y_train"], split["y_test"],
+        cv=split["cv"],
+        do_tuning=not args.no_tuning,
+    )
+    all_results.append(hgb_out["result"])
+    print(f"  HGB R²={hgb_out['result']['R2']:.4f}")
+
+    # Neural Net
+    print_header("STEP 3e: Neural Network (MLP)")
+    mlp_out = train_mlp(
+        split["X_train"], split["X_test"],
+        split["y_train"], split["y_test"],
+        cv=split["cv"],
+        do_tuning=not args.no_tuning,
+    )
+    all_results.append(mlp_out["result"])
+    print(f"  MLP R²={mlp_out['result']['R2']:.4f}")
+
     # =========================================================================
     # STEP 4: Classification (GNB)
     # =========================================================================
@@ -166,17 +190,21 @@ def run_pipeline(args):
     from models.linear_family import predict_new as linear_predict
     from models.svr_model import predict_new as svr_predict
     from models.random_forest import predict_new as rf_predict
+    from models.gradient_boosting import predict_new as hgb_predict
+    from models.neural_net import predict_new as mlp_predict
 
-    print("  Location         | Linear  | SVR     | RF")
-    print("  " + "-" * 52)
+    print("  Location         | Linear  | SVR     | RF      | HGB     | MLP")
+    print("  " + "-" * 72)
 
     locations = ["Bhuj", "Kangra", "Delhi NCR"]
     lp = linear_predict(linear_out["best_pipe"], linear_out["km"], points_df.copy())
     sp = svr_predict(svr_out["best_svr"], points_df)
     rp = rf_predict(rf_out["best_rf"], points_df)
+    hp = hgb_predict(hgb_out["best_model"], points_df)
+    mp = mlp_predict(mlp_out["best_model"], points_df)
 
     for i, loc in enumerate(locations):
-        print(f"  {loc:<18} | {lp[i]:>6.2f}  | {sp[i]:>6.2f}  | {rp[i]:>6.2f}")
+        print(f"  {loc:<18} | {lp[i]:>6.2f}  | {sp[i]:>6.2f}  | {rp[i]:>6.2f}  | {hp[i]:>6.2f}  | {mp[i]:>6.2f}")
 
     # =========================================================================
     # STEP 7: Monte Carlo Simulation
